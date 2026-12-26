@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Solana Memecoin Desk — Live Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span>
+        </div>
+        <div class="brand-text">
+          <div class="brand-row">
+            <h1>SOLANA DESK</h1>
+            <span class="badge-paper">PAPER</span>
+          </div>
+          <p class="brand-sub">Devil's Advocate · 6-Agent Pipeline</p>
+        </div>
+      </div>
+
+      <div class="live-controls">
+        <div class="live-pill" id="live-pill">
+          <span class="pulse-dot"></span>
+          <span id="live-status-text">LIVE · 10s</span>
+        </div>
+        <button class="refresh-btn" id="refresh-btn" type="button" title="Refresh now" aria-label="Refresh dashboard">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="sync-bar">
+      <div class="sync-bar-inner">
+        <span id="sync-meta">Syncing live desk state…</span>
+        <span id="quote-meta">DexScreener 10s poll</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Strip -->
+    <section class="kpi-grid" aria-label="Portfolio summary">
+      <article class="kpi-card kpi-hero">
+        <div class="kpi-top">
+          <span class="kpi-label">Total Equity</span>
+          <span class="kpi-tag" id="kpi-mode-tag">$1,000 Start</span>
+        </div>
+        <div class="kpi-hero-row">
+          <div>
+            <div class="kpi-value mono" id="kpi-equity">$—</div>
+            <div class="kpi-sub mono" id="kpi-equity-sub">Loading…</div>
+          </div>
+          <div class="sparkline-wrap" id="equity-sparkline" aria-hidden="true"></div>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Total PnL</span>
+        <div class="kpi-value mono" id="kpi-pnl">$—</div>
+        <div class="kpi-sub mono" id="kpi-pnl-sub">—</div>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Available Cash</span>
+        <div class="kpi-value mono" id="kpi-cash">$—</div>
+        <div class="kpi-sub mono" id="kpi-cash-sub">—</div>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Open Positions</span>
+        <div class="kpi-value mono" id="kpi-open">—</div>
+        <div class="kpi-sub mono" id="kpi-open-sub">—</div>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Closed Trades</span>
+        <div class="kpi-value mono" id="kpi-closed">—</div>
+        <div class="kpi-sub mono" id="kpi-closed-sub">—</div>
+      </article>
+    </section>
+
+    <!-- Open Positions Hero Section -->
+    <section class="section" id="open-positions-section">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <h2>Open Positions</h2>
+          <span class="count-pill" id="open-count-pill">0</span>
+        </div>
+        <span class="section-note" id="open-section-note">Live DexScreener prices</span>
+      </div>
+      <div id="open-positions-container"></div>
+    </section>
+
+    <!-- Closed Trades Section -->
+    <section class="section" id="closed-trades-section">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <h2>Closed Trades &amp; Realized PnL</h2>
+          <span class="count-pill" id="closed-count-pill">0</span>
+        </div>
+        <span class="section-note mono" id="realized-summary">Realized: $0.00</span>
+      </div>
+      <div id="closed-trades-container"></div>
+    </section>
+
+    <!-- Activity Tabs -->
+    <section class="section">
+      <div class="tabs-bar" role="tablist" aria-label="Desk activity">
+        <button class="tab-btn active" data-tab="debates" role="tab" aria-selected="true">
+          Debates <span class="tab-count" id="tab-debates-count">0</span>
+        </button>
+        <button class="tab-btn" data-tab="kills" role="tab" aria-selected="false">
+          Filter Kills <span class="tab-count" id="tab-kills-count">0</span>
+        </button>
+        <button class="tab-btn" data-tab="cycles" role="tab" aria-selected="false">
+          Cycles &amp; Rules <span class="tab-count" id="tab-cycles-count">0</span>
+        </button>
+      </div>
+
+      <!-- Debates Panel -->
+      <div class="tab-panel active" id="panel-debates" role="tabpanel">
+        <div class="filter-toolbar">
+          <div class="pill-group" id="debate-filter-pills">
+            <button class="filter-pill active" data-verdict="ALL">All</button>
+            <button class="filter-pill" data-verdict="APPROVED">Approved</button>
+            <button class="filter-pill" data-verdict="VETOED">Vetoed</button>
+          </div>
+          <input type="search" class="search-input" id="debate-search" placeholder="Search symbol or mint…" autocomplete="off" />
+        </div>
+        <div id="debates-container"></div>
+      </div>
+
+      <!-- Kills Panel -->
+      <div class="tab-panel" id="panel-kills" role="tabpanel">
+        <div class="kills-layout">
+          <div class="card">
+            <h3 class="card-title">Kill Reason Breakdown</h3>
+            <p class="card-subtitle">Hard anti-rug gates enforced before any Bear/Analyst debate</p>
+            <div id="kill-breakdown-container" class="bars-list"></div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Recent Filter Kills</h3>
+            <p class="card-subtitle">Latest tokens rejected by Solana Filter</p>
+            <div id="kill-feed-container" class="kill-feed"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cycles & Rules Panel -->
+      <div class="tab-panel" id="panel-cycles" role="tabpanel">
+        <div class="card pipeline-card">
+          <h3 class="card-title">6-Agent Hard Handoff Pipeline</h3>
+          <div class="pipeline-strip">
+            <div class="pipe-step"><span class="pipe-num">01</span><strong>Scout</strong><span>30m–72h · $300k–$20M</span></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step"><span class="pipe-num">02</span><strong>Filter</strong><span>5 Anti-Rug Gates</span></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step"><span class="pipe-num">03</span><strong>Bear</strong><span>3 On-Chain Objections</span></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step"><span class="pipe-num">04</span><strong>Analyst</strong><span>≥2/3 Data Rebuttals</span></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step"><span class="pipe-num">05</span><strong>Executor</strong><span>Max 8% · -4% Stop</span></div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step"><span class="pipe-num">06</span><strong>Risk</strong><span>+12% Arm · 4% Trail</span></div>
+          </div>
+        </div>
+
+        <div class="rules-grid" id="rules-grid"></div>
+
+        <div class="card" style="margin-top: 14px;">
+          <h3 class="card-title">Recent Scan Cycles</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Time (ET)</th>
+                  <th>Cycle ID</th>
+                  <th>Discovered</th>
+                  <th>Candidates</th>
+                  <th>Top Symbols</th>
+                </tr>
+              </thead>
+              <tbody id="cycles-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Solana Memecoin Paper Trading Desk · All timestamps in America/New_York (ET)</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
