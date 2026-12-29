@@ -32,8 +32,8 @@ function loadInitialState() {
       cash_usd: 1000,
       max_trade_pct: 8,
       stop_loss_pct: -4,
-      trail_activate_pct: 12,
-      trail_distance_pct: 4,
+      trail_activate_pct: 8,
+      trail_distance_pct: 3,
       open_positions: [],
       closed_positions: [],
       realized_pnl_usd: 0,
@@ -125,6 +125,18 @@ async function fetchLiveQuotes(mints) {
 
 function classifyKillReason(reason) {
   const s = String(reason || "").toLowerCase();
+  if (s.includes("data_gap") || s.includes("data gap")) return "Data Gap (fail closed)";
+  if (s.startsWith("freeze_authority")) return "Freeze Authority Not Revoked";
+  if (s.startsWith("token2022")) return "Dangerous Token-2022 Extension";
+  if (s.startsWith("sell_route")) return "Sell Route / Honeypot";
+  if (s.startsWith("creator_history")) return "Creator History";
+  if (s.startsWith("liquidity_drop")) return "Liquidity Drop";
+  if (s.startsWith("wash_trading")) return "Wash Trading / Collapse";
+  if (s.startsWith("impersonation")) return "Impersonation / Copycat";
+  if (s.startsWith("company_backing")) return "False Backing Claim";
+  if (s.startsWith("bundle_signature")) return "Bundled Wallets";
+  if (s.startsWith("insider_networks")) return "Insider Networks (≥20%)";
+  if (s.startsWith("momentum_entry")) return "Momentum / Flow";
   if (s.includes("unverifiable") || s.includes("bonding curve") || s.includes("concentrated") || s.includes("clmm") || s.includes("dlmm")) {
     return "Unverifiable Pool";
   }
@@ -180,7 +192,7 @@ function buildDashboardPayload(state, quoteResult) {
 
     const initialStop = Number(pos.initial_stop_price || entryPrice * 0.96);
     const activeStop = Number(pos.stop_price || initialStop);
-    const trailActivate = Number(pos.trail_activate_price || entryPrice * 1.12);
+    const trailActivate = Number(pos.trail_activate_price || entryPrice * 1.08);
     const hwm = Math.max(Number(pos.high_water_mark || entryPrice), livePrice);
     const distToStopPct = activeStop > 0 ? ((livePrice - activeStop) / livePrice) * 100 : null;
     const distToTrailPct = entryPrice > 0 ? ((trailActivate - livePrice) / entryPrice) * 100 : null;
@@ -299,15 +311,18 @@ function buildDashboardPayload(state, quoteResult) {
       quote_updated_at: quoteResult.fetchedAt ? new Date(quoteResult.fetchedAt).toISOString() : null,
       dexscreener_live: quoteResult.live,
       server_time: new Date().toISOString(),
+      daily_limit: state.daily_limit || null,
+      scanner: state.scanner || null,
       rules: {
         max_trade_pct: Number(pf.max_trade_pct ?? 8),
         stop_loss_pct: Number(pf.stop_loss_pct ?? -4),
-        trail_activate_pct: Number(pf.trail_activate_pct ?? 12),
-        trail_distance_pct: Number(pf.trail_distance_pct ?? 4),
+        trail_activate_pct: Number(pf.trail_activate_pct ?? 8),
+        trail_distance_pct: Number(pf.trail_distance_pct ?? 3),
         debate_rule: "2 of 3 data-backed rebuttals required",
         scout_window: "Pairs 30m–72h old · MCap $300k–$20M",
-        filter_kills: "Mint revoked · LP ≥99% burned · Liq ≥$40k · Top-10 ≤25% · Dev ≤3%",
-        overnight_schedule: "10:00 PM – 6:30 AM ET (every 30m)",
+        filter_kills: "Mint revoked · LP ≥99% burned · Liq ≥$40k · Top-10 ≤25% · Dev ≤3% · Bundles · Insiders · Momentum · Freeze revoked · Token-2022 extensions · Sell route · Creator history · Liquidity drop · Wash trading · Impersonation · False backing claims",
+        overnight_schedule: "Every 30 min around the clock + 30s scanner daemon",
+        daily_loss_limit: "No new buys for the ET day if equity falls 10% below the 00:00 ET baseline",
       },
     },
     kpis: {
@@ -391,6 +406,8 @@ app.post("/api/sync", (req, res) => {
     filters: Array.isArray(body.filters) ? body.filters : (deskState.filters || []),
     kills: Array.isArray(body.kills) ? body.kills : (deskState.kills || []),
     debates: Array.isArray(body.debates) ? body.debates : (deskState.debates || []),
+    daily_limit: body.daily_limit && typeof body.daily_limit === "object" ? body.daily_limit : (deskState.daily_limit || null),
+    scanner: body.scanner && typeof body.scanner === "object" ? body.scanner : (deskState.scanner || null),
   };
 
   deskState = nextState;

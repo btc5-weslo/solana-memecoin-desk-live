@@ -153,7 +153,15 @@
 
     renderSparkline(data.equity_curve);
 
-    document.getElementById("sync-meta").textContent = `Last desk sync: ${fmtET(meta.synced_at)} · Latest scan: ${fmtET(meta.latest_scan_at)}`;
+    const sc = meta.scanner || null;
+    const dl = meta.daily_limit || null;
+    let extra = "";
+    if (sc) extra += ` · Scanner ${sc.running ? (sc.stale ? "stale" : "live") : "stopped"}, last seen ${fmtET(sc.heartbeat_at)}`;
+    if (dl) {
+      const st = dl.locked ? "LOCKED" : (dl.block_entries ? "entries blocked" : "open");
+      extra += ` · Daily limit ${dl.limit_pct}%: today ${dl.day_pnl_pct ?? "n/a"}% vs baseline $${Number(dl.baseline_equity_usd || 0).toFixed(2)} (${st}${dl.overridden ? ", overridden" : ""})`;
+    }
+    document.getElementById("sync-meta").textContent = `Last desk sync: ${fmtET(meta.synced_at)} · Latest scan: ${fmtET(meta.latest_scan_at)}${extra}`;
     document.getElementById("quote-meta").textContent = meta.quote_updated_at
       ? `Quotes checked ${fmtET(meta.quote_updated_at, true)}`
       : "DexScreener 10s poll";
@@ -209,7 +217,7 @@
       const entry = Number(p.entry_price || 0);
       const live = Number(p.live_price || entry);
       const stop = Number(p.stop_price || p.initial_stop_price || entry * 0.96);
-      const trailArm = Number(p.trail_activate_price || entry * 1.12);
+      const trailArm = Number(p.trail_activate_price || entry * 1.08);
       const hwm = Number(p.live_hwm || p.high_water_mark || live);
 
       // Compute range bar positions across [minBound, maxBound]
@@ -260,11 +268,11 @@
               <strong>${fmtUsd(p.live_value_usd)}</strong>
             </div>
             <div class="metric-item">
-              <span>${p.trailing_active ? "4% Trail Stop" : "-4% Hard Stop"}</span>
+              <span>${p.trailing_active ? "3% Trail Stop" : "-4% Hard Stop"}</span>
               <strong class="neg">${fmtPrice(stop)}</strong>
             </div>
             <div class="metric-item">
-              <span>+12% Trail Arm</span>
+              <span>+8% Trail Arm</span>
               <strong class="warn">${fmtPrice(trailArm)}</strong>
             </div>
             <div class="metric-item">
@@ -281,7 +289,7 @@
             <div class="range-track">
               <div class="range-tick stop-tick" style="left:${stopPos.toFixed(1)}%" title="Active Stop"></div>
               <div class="range-tick" style="left:${entryPos.toFixed(1)}%" title="Entry Price"></div>
-              <div class="range-tick trail-tick" style="left:${trailPos.toFixed(1)}%" title="+12% Trail Trigger"></div>
+              <div class="range-tick trail-tick" style="left:${trailPos.toFixed(1)}%" title="+8% Trail Trigger"></div>
               <div class="range-dot" style="left:${livePos.toFixed(1)}%" title="Live Price"></div>
             </div>
           </div>
@@ -510,6 +518,7 @@
       <div class="rule-box"><span>Debate Rule</span><strong>${esc(r.debate_rule)}</strong></div>
       <div class="rule-box"><span>Position &amp; Risk</span><strong>Max ${r.max_trade_pct}% · Stop ${r.stop_loss_pct}% · Trail +${r.trail_activate_pct}% / ${r.trail_distance_pct}%</strong></div>
       <div class="rule-box"><span>Overnight Schedule</span><strong>${esc(r.overnight_schedule)}</strong></div>
+      <div class="rule-box"><span>Daily Loss Limit</span><strong>${esc(r.daily_loss_limit || "10% below 00:00 ET equity")}</strong></div>
     `;
 
     const cycles = data.recent_cycles || [];
