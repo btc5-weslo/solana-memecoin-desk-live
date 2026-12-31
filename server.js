@@ -322,7 +322,8 @@ function buildDashboardPayload(state, quoteResult) {
         scout_window: "Pairs 30m–72h old · MCap $300k–$20M",
         filter_kills: "Mint revoked · LP ≥99% burned · Liq ≥$40k · Top-10 ≤25% · Dev ≤3% · Bundles · Insiders · Momentum · Freeze revoked · Token-2022 extensions · Sell route · Creator history · Liquidity drop · Wash trading · Impersonation · False backing claims",
         overnight_schedule: "Every 30 min around the clock + 30s scanner daemon",
-        daily_loss_limit: "No new buys for the ET day if equity falls 10% below the 00:00 ET baseline",
+        daily_loss_limit: "No new buys for the ET day if equity falls 30% below the 00:00 ET baseline",
+        entry_caps: "Ceilings, not targets: max 20 new entries per ET day, max 4 open positions at once",
       },
     },
     kpis: {

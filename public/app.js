@@ -518,7 +518,8 @@
       <div class="rule-box"><span>Debate Rule</span><strong>${esc(r.debate_rule)}</strong></div>
       <div class="rule-box"><span>Position &amp; Risk</span><strong>Max ${r.max_trade_pct}% · Stop ${r.stop_loss_pct}% · Trail +${r.trail_activate_pct}% / ${r.trail_distance_pct}%</strong></div>
       <div class="rule-box"><span>Overnight Schedule</span><strong>${esc(r.overnight_schedule)}</strong></div>
-      <div class="rule-box"><span>Daily Loss Limit</span><strong>${esc(r.daily_loss_limit || "10% below 00:00 ET equity")}</strong></div>
+      <div class="rule-box"><span>Daily Loss Limit</span><strong>${esc(r.daily_loss_limit || "30% below 00:00 ET equity")}</strong></div>
+      <div class="rule-box"><span>Entry Caps</span><strong>${esc(r.entry_caps || "Max 20 new entries per ET day · max 4 open at once (ceilings, not targets)")}</strong></div>
     `;
 
     const cycles = data.recent_cycles || [];
